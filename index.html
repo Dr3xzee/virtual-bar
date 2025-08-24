@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Virtual Bar – MVP + DJ Booth</title>
+  <!-- Tailwind CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    html, body { height: 100%; }
+    .bar-bg {
+      background: radial-gradient(1200px 600px at 10% 10%, rgba(255,255,255,0.04), transparent 50%),
+                  radial-gradient(1000px 500px at 90% 0%, rgba(255,255,255,0.04), transparent 60%),
+                  linear-gradient(180deg, #0f0f14 0%, #14121b 40%, #0f0d13 100%);
+    }
+    .wood-floor {
+      background-image: repeating-linear-gradient(90deg, rgba(120,72,20,0.35) 0 6px, rgba(60,30,10,0.35) 6px 12px);
+      mix-blend-mode: overlay;
+      opacity: 0.4;
+      pointer-events: none;
+    }
+    .avatar { transition: transform 0.08s linear; }
+    .noselect { user-select: none; -webkit-user-select: none; -ms-user-select: none; }
+    .badge { font-variant-numeric: tabular-nums; }
+    #join, #bar {
+      transition: opacity 0.5s ease, transform 0.5s ease;
+    }
+    #join.hidden {
+      opacity: 0;
+      transform: translateY(20px);
+    }
+    #bar.hidden {
+      opacity: 0;
+      transform: translateY(-20px);
+    }
+    #chatList {
+      max-height: 150px;
+      overflow-y: auto;
+    }
+    .chair {
+      background: linear-gradient(135deg, rgba(139,69,19,0.8), rgba(101,67,33,0.8));
+      border: 1px solid rgba(0,0,0,0.3);
+      border-radius: 4px;
+    }
+    #loading {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.7);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+    #loading.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .spinner {
+      width: 40px;
+      height: 40px;
+      border: 4px solid #fff;
+      border-top-color: #6366f1;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    .joystick {
+      position: absolute;
+      bottom: 2rem;
+      left: 2rem;
+      width: 80px;
+      height: 80px;
+      background: rgba(0, 0, 0, 0.5);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: none;
+    }
+    .joystick-knob {
+      width: 40px;
+      height: 40px;
+      background: rgba(99, 102, 241, 0.7);
+      border-radius: 50%;
+      position: absolute;
+      transition: transform 0.1s ease;
+    }
+    #chatToggle {
+      position: fixed;
+      bottom: 1rem;
+      right: 1rem;
+      z-index: 10;
+    }
+    #chatSection {
+      transition: opacity 0.3s ease, height 0.3s ease;
+    }
+    #chatSection.collapsed {
+      display: none;
+    }
+    #taskBox {
+      position: fixed;
+      top: 4rem;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 90%;
+      max-width: 340px;
+      z-index: 10;
+    }
+    .dj-booth {
+      position: absolute;
+      top: 2rem;
+      right: 2rem;
+      width: 200px;
+      padding: 1rem;
+      background: rgba(0, 0, 0, 0.7);
+      border: 2px solid #4b1e9e;
+      border-radius: 8px;
+      color: #fff;
+      z-index: 20;
+    }
+    .dj-option {
+      padding: 0.5rem;
+      margin: 0.25rem 0;
+      background: #2d1b5a;
+      border-radius: 4px;
+      cursor: pointer;
+      text-align: center;
+    }
+    .dj-option:hover {
+      background: #3b256f;
+    }
+    .dj-option.active {
+      background: #4b1e9e;
+      font-weight: bold;
+    }
+    .dj-upload {
+      margin: 0.25rem 0;
+      padding: 0.5rem;
+      background: #2d1b5a;
+      border-radius: 4px;
+      text-align: center;
+    }
+    @media (max-width: 768px) {
+      #bar { padding: 0.5rem; }
+      header { padding: 0.5rem; font-size: 0.9rem; }
+      #youBadge, #coinBadge { font-size: 0.75rem; padding: 0.25rem; }
+      #playArea { border-radius: 1rem; height: 85vh; }
+      .chair { width: 6px; height: 4px; border-radius: 2px; }
+      #tbl-tl, #tbl-tr, #tbl-bl { width: 20vw; height: 20vw; }
+      .joystick { width: 60px; height: 60px; bottom: 1rem; left: 1rem; }
+      .joystick-knob { width: 30px; height: 30px; }
+      aside { height: 35vh; border-radius: 1rem; }
+      aside > div { padding: 0.5rem; font-size: 0.9rem; }
+      .shopBtn { padding: 0.25rem; font-size: 0.9rem; }
+      #chatInput { padding: 0.25rem; font-size: 0.9rem; }
+      footer { padding: 0.25rem; font-size: 0.7rem; }
+      #chatToggle { bottom: 0.5rem; right: 0.5rem; }
+      #taskBox { top: 3rem; }
+      .dj-booth { top: 1rem; right: 1rem; width: 150px; padding: 0.5rem; }
+      .dj-option, .dj-upload { padding: 0.25rem; font-size: 0.9rem; }
+    }
+  </style>
+</head>
+<body class="bg-zinc-950 text-zinc-100">
+  <div id="loading">
+    <div class="spinner"></div>
+  </div>
+  <section id="join" class="min-h-screen flex flex-col items-center justify-center gap-4 p-4 sm:p-6">
+    <div class="text-center space-y-2">
+      <h1 class="text-2xl sm:text-4xl font-bold">🍸 Virtual Bar (MVP)</h1>
+      <p class="text-zinc-300 text-sm sm:text-base">Pick a nickname and jump in. Works on mobile too.</p>
+    </div>
+    <form id="joinForm" class="w-full max-w-sm bg-zinc-900/60 border border-zinc-800 rounded-2xl p-3 sm:p-6 shadow-xl space-y-3">
+      <label class="block text-sm font-medium">Nickname</label>
+      <input id="nameInput" type="text" required minlength="2" maxlength="16" placeholder="e.g. Don D" class="w-full px-2 sm:px-3 py-1 sm:py-2 rounded-xl bg-zinc-800 border border-zinc-700 outline-none focus:border-indigo-500 text-sm" />
+      <label class="block text-sm font-medium">Avatar (emoji)
+        <span class="text-xs text-zinc-400">random if empty</span>
+      </label>
+      <input id="avatarInput" type="text" maxlength="3" placeholder="😎" class="w-full px-2 sm:px-3 py-1 sm:py-2 rounded-xl bg-zinc-800 border border-zinc-700 outline-none focus:border-indigo-500 text-sm" />
+      <button type="submit" class="w-full py-1 sm:py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 transition font-semibold text-sm">Enter the Bar</button>
+      <p class="text-xs text-zinc-400 leading-relaxed">
+        This MVP uses <span class="font-semibold">Firebase Realtime Database (free tier)</span>. Add your Firebase config below in the code (search for <code>firebaseConfig</code>). No server needed.
+      </p>
+    </form>
+  </section>
+  <section id="bar" class="hidden h-[100dvh] w-full">
+    <div class="grid grid-rows-[auto,1fr,auto] h-full">
+      <header class="flex items-center justify-between gap-2 p-2 sm:p-3 border-b border-zinc-800 bg-zinc-900/60 backdrop-blur">
+        <div class="flex items-center gap-1 sm:gap-2">
+          <span class="text-lg sm:text-xl">🍸</span>
+          <h2 class="font-semibold text-base sm:text-lg">Virtual Bar</h2>
+          <span id="onlineCount" class="ml-1 sm:ml-2 text-xs">0 online</span>
+        </div>
+        <div class="flex items-center gap-1 sm:gap-2 text-xs">
+          <span id="youBadge" class="px-1 sm:px-2 py-0.5 sm:py-1 rounded-full bg-zinc-800 border border-zinc-700">You: —</span>
+          <span id="coinBadge" class="badge px-1 sm:px-2 py-0.5 sm:py-1 rounded-full bg-amber-800/40 border border-amber-700 text-amber-300">🪙 0</span>
+          <button id="leaveBtn" class="px-2 sm:px-3 py-1 sm:py-1.5 rounded-xl bg-zinc-800 border border-zinc-700 hover:bg-zinc-700 text-xs">Leave</button>
+        </div>
+      </header>
+      <main class="relative grid grid-cols-1 md:grid-cols-[1fr,340px] gap-2 sm:gap-3 p-1 sm:p-3">
+        <div id="playArea" class="relative overflow-hidden rounded-xl sm:rounded-2xl border border-zinc-800 bar-bg">
+          <div class="wood-floor absolute inset-0"></div>
+          <div id="tbl-tl" class="absolute top-2 sm:top-6 left-2 sm:left-6 w-16 sm:w-24 h-16 sm:h-24 rounded-full bg-zinc-900/60 border border-zinc-800">
+            <div class="chair absolute -top-1 sm:-top-2 left-1/2 -translate-x-1/2 w-4 sm:w-8 h-2 sm:h-6"></div>
+            <div class="chair absolute top-1/2 -right-1 sm:-right-2 -translate-y-1/2 w-2 sm:w-6 h-4 sm:h-8"></div>
+            <div class="chair absolute bottom-0 left-1/2 -translate-x-1/2 w-4 sm:w-8 h-2 sm:h-6"></div>
+          </div>
+          <div id="tbl-tr" class="absolute top-4 sm:top-12 right-4 sm:right-10 w-20 sm:w-28 h-20 sm:h-28 rounded-full bg-zinc-900/60 border border-zinc-800">
+            <div class="chair absolute -top-1 sm:-top-2 left-1/2 -translate-x-1/2 w-4 sm:w-8 h-2 sm:h-6"></div>
+            <div class="chair absolute top-1/2 -left-1 sm:-left-2 -translate-y-1/2 w-2 sm:w-6 h-4 sm:h-8"></div>
+            <div class="chair absolute bottom-0 left-1/2 -translate-x-1/2 w-4 sm:w-8 h-2 sm:h-6"></div>
+          </div>
+          <div id="tbl-bl" class="absolute bottom-4 sm:bottom-10 left-4 sm:left-12 w-16 sm:w-24 h-16 sm:h-24 rounded-full bg-zinc-900/60 border border-zinc-800">
+            <div class="chair absolute -top-1 sm:-top-2 left-1/2 -translate-x-1/2 w-4 sm:w-8 h-2 sm:h-6"></div>
+            <div class="chair absolute top-1/2 -right-1 sm:-right-2 -translate-y-1/2 w-2 sm:w-6 h-4 sm:h-8"></div>
+            <div class="chair absolute bottom-0 left-1/2 -translate-x-1/2 w-4 sm:w-8 h-2 sm:h-6"></div>
+          </div>
+          <div id="avatars" class="absolute inset-0"></div>
+          <div id="joystick" class="joystick md:hidden">
+            <div class="joystick-knob" id="joystick-knob"></div>
+          </div>
+          <div class="dj-booth">
+            <h3 class="text-lg font-bold mb-2">DJ Booth</h3>
+            <input type="file" id="djUpload" class="dj-upload hidden" accept="audio/mpeg" />
+            <div class="dj-option" data-track="upload">Upload Song 🎵</div>
+            <div class="dj-option" id="djPlay">Play Last 🎶</div>
+            <div class="dj-option" id="djOff">Off ⏹️</div>
+          </div>
+          <audio id="barMusic" loop>
+            <source src="" type="audio/mpeg">
+            Your browser does not support the audio element.
+          </audio>
+        </div>
+        <aside class="relative rounded-xl sm:rounded-2xl border border-zinc-800 bg-zinc-900/60 overflow-hidden flex flex-col h-[30vh] sm:h[50vh]">
+          <div id="taskBox" class="p-1 sm:p-3 border-b border-zinc-800 text-sm">
+            <div class="font-medium mb-0.5 sm:mb-1 text-xs sm:text-sm">Task</div>
+            <div id="taskText" class="text-zinc-300 text-xs sm:text-sm">—</div>
+            <div id="taskReward" class="text-amber-300 mt-0.5 sm:mt-1 text-xs sm:text-sm">Reward: 0 🪙</div>
+          </div>
+          <div class="px-1 sm:px-3 py-1 sm:py-2 border-b border-zinc-800 text-sm flex items-center justify-between">
+            <span class="text-xs sm:text-sm">Lobby</span>
+            <button id="rerollBtn" class="text-xs px-1 sm:px-2 py-0.5 sm:py-1 rounded-lg bg-zinc-800 border border-zinc-700 hover:bg-zinc-700">↻ New Task</button>
+          </div>
+          <div class="p-1 sm:p-3 border-b border-zinc-800 text-sm space-y-1 sm:space-y-2">
+            <div class="font-medium text-xs sm:text-sm">Bar Shop</div>
+            <div class="grid grid-cols-3 gap-0.5 sm:gap-2">
+              <button class="shopBtn px-1 sm:px-2 py-0.5 sm:py-2 rounded-xl bg-emerald-700/30 border border-emerald-700 text-xs sm:text-sm" data-item="beer" data-cost="15" data-emoji="🍺">🍺 15</button>
+              <button class="shopBtn px-1 sm:px-2 py-0.5 sm:py-2 rounded-xl bg-amber-700/30 border border-amber-700 text-xs sm:text-sm" data-item="whiskey" data-cost="20" data-emoji="🥃">🥃 20</button>
+              <button class="shopBtn px-1 sm:px-2 py-0.5 sm:py-2 rounded-xl bg-pink-700/30 border border-pink-700 text-xs sm:text-sm" data-item="martini" data-cost="25" data-emoji="🍸">🍸 25</button>
+            </div>
+            <div id="shopMsg" class="text-xs text-zinc-400"></div>
+          </div>
+          <div id="chatSection" class="flex-1 flex flex-col">
+            <div class="px-1 sm:px-3 py-1 sm:py-2 border-b border-zinc-800 text-sm">
+              <span class="text-xs sm:text-sm">Chat</span>
+            </div>
+            <div id="chatList" class="flex-1 overflow-y-auto p-1 sm:p-3 space-y-1 sm:space-y-2"></div>
+            <form id="chatForm" class="p-1 sm:p-2 border-t border-zinc-800 flex gap-1 sm:gap-2">
+              <input id="chatInput" type="text" placeholder="Type here…" class="flex-1 px-1 sm:px-3 py-0.5 sm:py-2 rounded-xl bg-zinc-800 border border-zinc-700 outline-none focus:border-indigo-500 text-xs sm:text-base" />
+              <button type="submit" class="px-1 sm:px-3 py-0.5 sm:py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 text-xs sm:text-base">Send</button>
+            </form>
+          </div>
+        </aside>
+      </main>
+      <footer class="p-1 sm:p-2 text-xs sm:text-sm text-zinc-400 border-t border-zinc-800 bg-zinc-900/60">
+        Complete tasks to earn 🪙 coins. Buy drinks in the shop. Desktop: arrow keys. Mobile: Joystick.
+      </footer>
+      <button id="chatToggle" class="px-2 sm:px-3 py-1 sm:py-1.5 rounded-xl bg-zinc-800 border border-zinc-700 hover:bg-zinc-700 text-xs sm:text-sm">Toggle Chat</button>
+    </div>
+  </section>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-storage-compat.js"></script>
+  <script src="script.js"></script>
